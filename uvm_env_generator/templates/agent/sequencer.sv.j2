@@ -1,0 +1,15 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : {{ NAME_AGNT }}_Sequencer.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class {{ NAME_AGNT }}_Sequencer extends uvm_sequencer #({{ NAME_AGNT }}_Sequence_Item);
+    `uvm_component_utils({{ NAME_AGNT }}_Sequencer)
+
+    function new(string name = "{{ NAME_AGNT }}_Sequencer", uvm_component parent = null);
+        super.new(name, parent);
+    endfunction
+
+endclass : {{ NAME_AGNT }}_Sequencer

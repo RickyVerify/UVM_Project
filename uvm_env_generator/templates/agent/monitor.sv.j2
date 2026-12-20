@@ -1,0 +1,38 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : {{ NAME_AGNT }}_Monitor.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class {{ NAME_AGNT }}_Monitor extends uvm_monitor;
+    `uvm_component_utils({{ NAME_AGNT }}_Monitor)
+
+    virtual tb_if                                     vif;
+    uvm_analysis_port #({{ NAME_AGNT }}_Sequence_Item) item_collected_port;
+
+    function new(string name = "{{ NAME_AGNT }}_Monitor", uvm_component parent = null);
+        super.new(name, parent);
+    endfunction
+
+    virtual function void build_phase(uvm_phase phase);
+        super.build_phase(phase);
+        // 1. Get Config
+        if (!uvm_config_db #(virtual tb_if)::get(this, "", "vif", vif))
+            `uvm_fatal("NO_VIF", "Interfaccia non trovata per {{ NAME_AGNT }}_Monitor")
+
+        // 2. Create analysis port
+        item_collected_port = new("item_collected_port", this);
+    endfunction
+
+    virtual task run_phase(uvm_phase phase);
+        {{ NAME_AGNT }}_Sequence_Item trans;
+        forever begin
+            @(posedge vif.clk);
+            trans = {{ NAME_AGNT }}_Sequence_Item::type_id::create("trans");
+            // Campionare qui i segnali dall'interfaccia (usare vif.monitor_cb.<segnale>)
+            item_collected_port.write(trans);
+        end
+    endtask
+
+endclass : {{ NAME_AGNT }}_Monitor

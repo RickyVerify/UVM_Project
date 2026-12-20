@@ -1,0 +1,53 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : Scoreboard.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+//
+// NOTA su uvm_analysis_imp_decl:
+// Un uvm_analysis_imp "normale" implementa un metodo write(T). Se più
+// agenti (con tipi di Sequence_Item diversi) devono scrivere sullo stesso
+// Scoreboard, non possono farlo tutti tramite un metodo chiamato "write" —
+// serve un imp dedicato per ciascuno. La macro `uvm_analysis_imp_decl(_X)
+// genera una classe uvm_analysis_imp_X il cui metodo write() interno chiama
+// scoreboard.write_X(t) invece di scoreboard.write(t): questo rende univoco
+// il nome del metodo di ricezione per ogni agente.
+//**************************************************************************
+
+{% for a in NAME_AGNTS %}
+`uvm_analysis_imp_decl(_{{ a }})
+{% endfor %}
+
+class Scoreboard extends uvm_scoreboard;
+    `uvm_component_utils(Scoreboard)
+
+{% for a in NAME_AGNTS %}
+    uvm_analysis_imp_{{ a }}#({{ a }}_Sequence_Item, Scoreboard) item_collected_export_{{ a }};
+{% endfor %}
+
+    function new (string name, uvm_component parent);
+        super.new(name, parent);
+    endfunction : new
+
+    function void build_phase(uvm_phase phase);
+{% for a in NAME_AGNTS %}
+        item_collected_export_{{ a }} = new("item_collected_export_{{ a }}", this);
+{% endfor %}
+    endfunction: build_phase
+
+{% for a in NAME_AGNTS %}
+    {{ a }}_Sequence_Item {{ a }}_expected_queue[$];
+{% endfor %}
+    integer checks_passed = 0;
+    integer checks_failed = 0;
+
+{% for a in NAME_AGNTS %}
+    virtual function void write_{{ a }}({{ a }}_Sequence_Item data);
+        // Previsioni/confronti relativi all'agente {{ a }}
+    endfunction
+
+{% endfor %}
+    function void report_phase(uvm_phase phase);
+    endfunction
+endclass: Scoreboard

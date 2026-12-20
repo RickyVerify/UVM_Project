@@ -1,0 +1,23 @@
+class Sequence extends {{ NAME_AGNT }}_Tasks;
+    `uvm_object_utils(Sequence)
+
+    function new(string name = "Sequence");
+        super.new(name);
+    endfunction
+
+    integer num_transactions = {{ NUM_TRANSACTIONS }};
+
+    virtual task body();
+        {{ NAME_AGNT }}_Sequence_Item item;
+
+        repeat (num_transactions) begin
+            item = {{ NAME_AGNT }}_Sequence_Item::type_id::create("item");
+            start_item(item);
+            if (!item.randomize())
+                `uvm_fatal("RAND_FAIL", "Rand FAIL")
+
+            finish_item(item);
+        end
+    endtask
+
+endclass : Sequence

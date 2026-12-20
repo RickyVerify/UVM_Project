@@ -1,0 +1,45 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : Top_TB.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+`timescale 1ns/1ps
+
+module Top_TB;
+    import uvm_pkg::*;
+    `include "uvm_macros.svh"
+    import TB_pkg::*;
+
+    logic rst;
+    initial rst = 1'b0;
+    always #({{ RESET_DEASSERT_NS }}) rst = 1'b1;
+
+    logic clk;
+    initial clk = 1'b0;
+    parameter CLOCK_PERIOD = {{ (CLOCK_PERIOD_NS * 1000) | int }};  // in ps, mezzo periodo sotto
+    always #(CLOCK_PERIOD/2) clk = ~clk;
+
+    tb_if TB_IF(rst, clk);
+
+    memory {{ NAME_DUT }} (
+        .clk      (TB_IF.clk     ),
+        .reset    (TB_IF.reset   ),
+        .valid    (TB_IF.valid   ),
+        .write_en (TB_IF.write_en),
+        .address  (TB_IF.address ),
+        .data_in  (TB_IF.data_in ),
+        .data_out (TB_IF.data_out),
+        .ready    (TB_IF.ready   )
+    );
+
+    initial begin
+        // 1. Set Interface
+        uvm_config_db#(virtual tb_if)::set(uvm_top, "*", "vif", TB_IF);
+
+        // 2. Run test (ie. +UVM_TESTNAME=my_test)
+        run_test();
+    end
+
+endmodule : Top_TB

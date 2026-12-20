@@ -1,0 +1,31 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : {{ NAME_AGNT }}_Agent.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class {{ NAME_AGNT }}_Agent extends uvm_agent;
+    `uvm_component_utils({{ NAME_AGNT }}_Agent)
+
+    {{ NAME_AGNT }}_Driver    driver   ;
+    {{ NAME_AGNT }}_Sequencer sequencer;
+    {{ NAME_AGNT }}_Monitor   monitor  ;
+
+    function new(string name = "{{ NAME_AGNT }}_Agent", uvm_component parent = null);
+        super.new(name, parent);
+    endfunction
+
+    virtual function void build_phase(uvm_phase phase);
+        super.build_phase(phase);
+        // Create Monitor, Driver and Sequencer
+        monitor   = {{ NAME_AGNT }}_Monitor::type_id::create("monitor", this);
+        driver    = {{ NAME_AGNT }}_Driver::type_id::create("driver", this);
+        sequencer = {{ NAME_AGNT }}_Sequencer::type_id::create("sequencer", this);
+    endfunction
+
+    virtual function void connect_phase(uvm_phase phase);
+        driver.seq_item_port.connect(sequencer.seq_item_export);
+    endfunction
+
+endclass : {{ NAME_AGNT }}_Agent

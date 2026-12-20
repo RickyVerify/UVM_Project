@@ -1,0 +1,20 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : {{ NAME_AGNT }}_Tasks.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class {{ NAME_AGNT }}_Tasks extends uvm_sequence #({{ NAME_AGNT }}_Sequence_Item);
+    `uvm_object_utils({{ NAME_AGNT }}_Tasks)
+
+    function new(string name = "{{ NAME_AGNT }}_Tasks");
+        super.new(name);
+    endfunction
+
+    // Definire qui i task riutilizzabili
+    // virtual task my_task();
+    //     ...
+    // endtask
+
+endclass : {{ NAME_AGNT }}_Tasks

@@ -1,0 +1,36 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : {{ NAME_AGNT }}_Sequence_Item.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class {{ NAME_AGNT }}_Sequence_Item extends uvm_sequence_item;
+    `uvm_object_utils_begin({{ NAME_AGNT }}_Sequence_Item)
+        `uvm_field_int(write_en, UVM_ALL_ON)
+        `uvm_field_int(address,  UVM_ALL_ON)
+        `uvm_field_int(data,     UVM_ALL_ON)
+    `uvm_object_utils_end
+
+    rand logic                     write_en;
+    rand logic [{{ ADDR_WIDTH - 1 }}:0] address;
+    rand logic [{{ DATA_WIDTH - 1 }}:0] data;
+
+    constraint valid_address_c {
+        address inside {[{{ ADDR_WIDTH }}'h00 : {{ ADDR_WIDTH }}'h{{ '%X' | format((2 ** ADDR_WIDTH) - 1) }}]};  // tutti gli indirizzi sono validi
+    }
+
+    constraint write_data_nonzero_c {
+        // Se è una scrittura, il dato non può essere zero
+        write_en == 1 -> data != {{ DATA_WIDTH }}'h0;
+    }
+
+    function new(string name = "{{ NAME_AGNT }}_Sequence_Item");
+        super.new(name);
+    endfunction
+
+    virtual function string convert2string();
+        return $sformatf("write_en=%0b addr=0x%0h data=0x%0h", write_en, address, data);
+    endfunction
+
+endclass : {{ NAME_AGNT }}_Sequence_Item

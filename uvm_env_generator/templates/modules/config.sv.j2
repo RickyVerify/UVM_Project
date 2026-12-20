@@ -1,0 +1,24 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : Config.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class Config extends uvm_object;
+    `uvm_object_utils(Config)
+
+    function new (string name = "Config");
+        super.new(name);
+    endfunction
+
+    // Enable/disable Scoreboard
+    bit enable_scoreboard = {{ ENABLE_SCOREBOARD }};
+
+    // Enable/disable coverage
+    bit enable_coverage = {{ ENABLE_COVERAGE }};
+
+    // Number of transaction
+    int unsigned num_transactions = {{ NUM_TRANSACTIONS }};
+
+endclass : Config

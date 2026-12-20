@@ -1,0 +1,47 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : Environment.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+class Environment extends uvm_env;
+    `uvm_component_utils(Environment)
+
+{% for a in NAME_AGNTS %}
+    {{ a }}_Agent {{ a }}_agnt;
+{% endfor %}
+    Config        cfg;
+    Scoreboard    scb;
+
+    function new(string name = "Environment", uvm_component parent = null);
+        super.new(name, parent);
+    endfunction
+
+    virtual function void build_phase(uvm_phase phase);
+        super.build_phase(phase);
+        // 1. Get configuration
+        if (!uvm_config_db #(Config)::get(this, "", "cfg", cfg))
+            `uvm_fatal("Config", {"configuration object not found for: ", get_full_name()});
+
+        // 2. Create components
+{% for a in NAME_AGNTS %}
+        {{ a }}_agnt = {{ a }}_Agent::type_id::create("{{ a }}_agnt", this);
+{% endfor %}
+        if (cfg.enable_scoreboard)
+            scb = Scoreboard::type_id::create("scb" , this);
+    endfunction
+
+    virtual function void connect_phase(uvm_phase phase);
+        if (cfg.enable_scoreboard) begin
+{% for a in NAME_AGNTS %}
+            // Ogni agente si connette al proprio import dedicato dello scoreboard
+            // (vedi Scoreboard.sv: un uvm_analysis_imp per agente, con metodo
+            // write_{{ a }}() invece del generico write(), per evitare collisioni
+            // di nome quando più agenti scrivono tipi di transazione diversi).
+            {{ a }}_agnt.monitor.item_collected_port.connect(scb.item_collected_export_{{ a }});
+{% endfor %}
+        end
+    endfunction
+
+endclass : Environment

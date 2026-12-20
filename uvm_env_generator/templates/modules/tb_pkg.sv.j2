@@ -1,0 +1,28 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : TB_pkg.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+package TB_pkg;
+    import uvm_pkg::*;
+    `include "uvm_macros.svh"
+
+    `include "Modules/Config.sv"
+
+    UVM_FILE test_report;
+
+{% for a in NAME_AGNTS %}
+    // -- Agente {{ a }} --
+    import {{ a }}_pkg::*;
+{% endfor %}
+
+    // -- Ambiente e Test --
+    `include "Modules/Sequence.sv"
+    `include "Modules/Scoreboard.sv"
+    `include "Modules/Environment.sv"
+    `include "Modules/Base_Test.sv"
+    `include "Modules/Test.sv"
+
+endpackage : TB_pkg

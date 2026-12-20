@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "projectName": "My_Project",
+  "author": "name_surname",
+  "dutName": "DUT",
+  "dutModule": "fpga_top",
+  "clockName": "clk",
+  "clockPeriodNs": 10,
+  "resetName": "rst_n",
+  "resetActiveLow": true,
+  "resetDurationNs": 100,
+  "agents": [
+    {
+      "kind": "axi4_full",
+      "id": "gnv04qqw",
+      "name": "AXI4_M0",
+      "role": "master",
+      "active": true,
+      "dataWidth": 64,
+      "addrWidth": 32,
+      "idWidth": 4,
+      "userEnabled": false,
+      "userWidth": 1,
+      "maxOutstanding": 4,
+      "outOfOrder": true,
+      "readyRandom": true,
+      "bLatency": 2,
+      "rLatency": 2,
+      "coverage": true,
+      "assertions": true
+    },
+    {
+      "kind": "axi4_full",
+      "id": "lb6mldwf",
+      "name": "AXI4_S0",
+      "role": "slave",
+      "active": true,
+      "dataWidth": 64,
+      "addrWidth": 32,
+      "idWidth": 4,
+      "userEnabled": false,
+      "userWidth": 1,
+      "maxOutstanding": 4,
+      "outOfOrder": true,
+      "readyRandom": true,
+      "bLatency": 2,
+      "rLatency": 2,
+      "coverage": true,
+      "assertions": true
+    }
+  ],
+  "scoreboard": true,
+  "virtualSequencer": true,
+  "coverage": true,
+  "topMode": "loopback",
+  "testCases": [
+    {
+      "id": "l31ykazr",
+      "name": "AXI4_M0_TEST_01",
+      "agent": "AXI4_M0",
+      "seq": "write_read_check",
+      "numTransactions": 20,
+      "description": "Scritture seguite da letture con verifica dei dati"
+    },
+    {
+      "id": "d1s7poqk",
+      "name": "AXI4_M0_TEST_02",
+      "agent": "AXI4_M0",
+      "seq": "random",
+      "numTransactions": 50,
+      "description": "Traffico casuale con ID multipli e transazioni in parallelo"
+    }
+  ],
+  "folders": {
+    "testbench": "Testbench",
+    "project": "Project",
+    "modules": "Modules",
+    "devices": "Devices_Modules",
+    "agents": "UVM_Agent",
+    "scripts": "Scripts",
+    "testCases": "Test_Cases"
+  },
+  "dutFiles": [
+    "fpga_top.vhd"
+  ],
+  "deviceFiles": [],
+  "drainTimeNs": 1000
+}

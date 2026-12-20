@@ -1,0 +1,19 @@
+//***************************************************************************
+//Project    : {{ PROJECT_NAME }}
+//Filename   : {{ NAME_AGNT }}_pkg.sv
+//Created by : {{ AUTHOR }}
+//Revision   : 1.0.0
+//**************************************************************************
+
+package {{ NAME_AGNT }}_pkg;
+    import uvm_pkg::*;
+    `include "uvm_macros.svh"
+
+    `include "Modules/UVM_Agents/{{ NAME_AGNT }}_Agent/{{ NAME_AGNT }}_Sequence_Item.sv"
+    `include "Modules/UVM_Agents/{{ NAME_AGNT }}_Agent/{{ NAME_AGNT }}_Tasks.sv"
+    `include "Modules/UVM_Agents/{{ NAME_AGNT }}_Agent/{{ NAME_AGNT }}_Sequencer.sv"
+    `include "Modules/UVM_Agents/{{ NAME_AGNT }}_Agent/{{ NAME_AGNT }}_Driver.sv"
+    `include "Modules/UVM_Agents/{{ NAME_AGNT }}_Agent/{{ NAME_AGNT }}_Monitor.sv"
+    `include "Modules/UVM_Agents/{{ NAME_AGNT }}_Agent/{{ NAME_AGNT }}_Agent.sv"
+
+endpackage : {{ NAME_AGNT }}_pkg
