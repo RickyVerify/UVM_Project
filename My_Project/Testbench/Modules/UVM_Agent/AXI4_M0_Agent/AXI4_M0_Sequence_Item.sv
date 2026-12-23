@@ -9,11 +9,11 @@
 class AXI4_M0_Sequence_Item extends uvm_sequence_item;
     `uvm_object_utils(AXI4_M0_Sequence_Item)
 
-    localparam int ADDR_W = AXI4_M0_ADDR_W;
-    localparam int DATA_W = AXI4_M0_DATA_W;
-    localparam int ID_W   = AXI4_M0_ID_W;
-    localparam int USER_W = AXI4_M0_USER_W;
-    localparam int STRB_W = AXI4_M0_STRB_W;
+    localparam int ADDR_W = AXI4_M0_ADDR_W; // i.e. 32   bit
+    localparam int DATA_W = AXI4_M0_DATA_W; // i.e. 64   bit
+    localparam int ID_W   = AXI4_M0_ID_W  ; // i.e. 4    bit
+    localparam int USER_W = AXI4_M0_USER_W; // i.e. 1    bit
+    localparam int STRB_W = AXI4_M0_STRB_W; // i.e. 64/8 bit
 
     //-----------------------------------------------------------------------
     // CAMPI DI INDIRIZZO E CONTROLLO (canali AW per write, AR per read)
@@ -58,34 +58,23 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
     endfunction
 
     //-----------------------------------------------------------------------
-    // FUNZIONE DI SUPPORTO USATA DAI CONSTRAINTS
-    // Trasforma "size" nel numero di byte per beat:  2 elevato a size
-    //   size = 0 -> 1 byte,  1 -> 2 byte,  2 -> 4 byte,  3 -> 8 byte
-    //-----------------------------------------------------------------------
-    static function int unsigned bytes_per_beat(bit [2:0] size);
-        return 2 ** size;
-    endfunction
-
-    //-----------------------------------------------------------------------
     // CONSTRAINTS: regole che randomize() deve rispettare
     //-----------------------------------------------------------------------
     // Non si può trasferire più di quanto è largo il bus
-    constraint c_size { size <= $clog2(STRB_W); }
+    // Esempio: data a 64bit/8 -> 8byte
+    //          2^size = 8byte -> size = log8 = 3
+    constraint c_size { size <= $clog2(DATA_W/8); }
 
     // Esclude il valore riservato 2'b11
     constraint c_burst { burst inside {AXI_BURST_FIXED, AXI_BURST_INCR, AXI_BURST_WRAP}; }
 
     // WRAP: la lunghezza può essere solo 2, 4, 8 o 16 beat (cioè len = 1, 3, 7, 15)
+    // Inoltre l'indirizzo di partenza deve essere multiplo della dimensione del beat
+    // (es. beat da 4 byte -> l'indirizzo deve finire per 0x0, 0x4, 0x8, 0xC)
     constraint c_wrap_len {
         if (burst == AXI_BURST_WRAP) {
             len inside {1, 3, 7, 15};
-        }
-    }
-    // WRAP: l'indirizzo di partenza deve essere multiplo della dimensione del beat
-    // (es. beat da 4 byte -> l'indirizzo deve finire per 0x0, 0x4, 0x8, 0xC)
-    constraint c_wrap_align {
-        if (burst == AXI_BURST_WRAP) {
-            addr % bytes_per_beat(size) == 0;
+            addr % (2 ** size) == 0;
         }
     }
 
@@ -97,12 +86,20 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
     }
 
     // INCR: un burst non può attraversare un confine di 4 KB (4096 byte).
-    // Si calcola: posizione di partenza dentro la pagina da 4 KB (addr[11:0])
-    //             + byte totali del burst (beat * byte per beat)
-    // e il risultato non deve superare 4096.
+    //
+    // Esempio:
+    // addr = 0xFF2, size = 2 (4 byte/beat), len = 2 (3 beat)
+    //
+    // 1. addr[11:0] = 0xFF2 = 4082 (posizione nella pagina da 4 KB)
+    // 2. (4082 / 4) * 4 = 4080 = 0xFF0 (indirizzo allineato)
+    // 3. (2 + 1) * 4 = 12 byte (dimensione complessiva del burst)
+    // 4. 4080 + 12 = 4092 <= 4096 (burst valido)
+    //
+    // Il burst utilizza i byte da 0xFF2 a 0xFFB, senza attraversare 0x1000.
     constraint c_4k {
         if (burst == AXI_BURST_INCR) {
-            int'(addr[11:0]) + (int'(len) + 1) * bytes_per_beat(size) <= 4096;
+            ((addr[11:0] / (2 ** size)) * (2 ** size))
+            + ((len + 1) * (2 ** size)) <= 4096;
         }
     }
 
@@ -142,13 +139,20 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
     // FUNZIONI DI SUPPORTO
     //-----------------------------------------------------------------------
 
-    // Numero di beat del burst
+    // Numero di beat del burst (usato dal Driver)
     function int unsigned beats();
-        return int'(len) + 1;
+        return len + 1;
+    endfunction
+
+    // Byte trasferiti in ogni beat: 2 elevato a size (size=2 -> 4 byte)
+    function int unsigned bytes_per_beat();
+        return 2 ** size;
     endfunction
 
     // Calcola l'indirizzo del beat numero "beat_index" (0 = primo beat).
     // è "static": si può chiamare senza avere un oggetto, per questo la usa anche lo slave.
+    // (che ha solo i campi della richiesta e non un'intera Sequence_Item).
+    // Per questo motivo riceve anche burst_size: non può leggere il campo "size" dell'oggetto.
     // Regole prese dalla specifica AXI4 (paragrafo A3.4).
     static function bit [ADDR_W-1:0] calc_beat_addr(bit [ADDR_W-1:0] start_addr,   // indirizzo del primo beat (AxADDR)
                                                     bit [7:0]        burst_len,    // lunghezza del burst (AxLEN)
@@ -156,13 +160,13 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
                                                     axi4_burst_e     burst_type,   // FIXED / INCR / WRAP
                                                     int unsigned     beat_index    // quale beat vogliamo
                                                     );
-        bit [ADDR_W-1:0] bytes_in_beat;      // byte in un beat
+        bit [ADDR_W-1:0] bytes_in_beat;      // byte in un beat: 2^burst_size
         bit [ADDR_W-1:0] aligned_addr;       // start_addr arrotondato per difetto a multiplo di bytes_in_beat
         bit [ADDR_W-1:0] wrap_total_bytes;   // ampiezza della finestra del WRAP
         bit [ADDR_W-1:0] wrap_low_addr;      // inizio della finestra del WRAP
         bit [ADDR_W-1:0] beat_address;       // risultato
 
-        bytes_in_beat = bytes_per_beat(burst_size);
+        bytes_in_beat = 2 ** burst_size;
 
         // FIXED  (0x2000, 4 beat)  : 0x2000  0x2000  0x2000  0x2000  <- costante, niente da allineare
         // INCR   (0x1002, 4 beat)  : 0x1002  0x1004  0x1008  0x100C  <- beat 0 non allineato, poi allineati
@@ -173,15 +177,15 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
                 beat_address = start_addr;
             end
 
-            // INCR: il primo beat usa l'indirizzo dato (anche se non allineato: i.e. x1002 lane 2–3 (byte 0x1002, 0x1003) -> trasferisce 2 byte validi.)
-            // i successivi (tranne il primo) usano indirizzi allineati che crescono di bytes_in_beat
+            // INCR: il primo beat usa l'indirizzo dato (anche se non allineato: i.e. 0x1002 lane 2-3 (byte 0x1002, 0x1003) -> trasferisce 2 byte validi.)
+            // i successivi usano indirizzi allineati che crescono di bytes_in_beat (byte per beat)
             AXI_BURST_INCR: begin
                 if (beat_index == 0) begin
                     beat_address = start_addr;
                 end
                 else begin
-                    aligned_addr = (start_addr / bytes_in_beat) * bytes_in_beat; // i.e. (x1002/4*4= x1000) dato allineato
-                    beat_address = aligned_addr + beat_index * bytes_in_beat;
+                    aligned_addr = (start_addr / bytes_in_beat) * bytes_in_beat;   // i.e. (0x1002/4)*4 = 0x1000 dato allineato
+                    beat_address = aligned_addr + (beat_index * bytes_in_beat);    // 0x1000, 0x1004, ...
                 end
             end
 
@@ -190,10 +194,10 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
             // Esempio: 4 beat da 4 byte, start 0x28 -> finestra 0x20..0x2F
             //          indirizzi: 0x28, 0x2C, 0x20, 0x24
             AXI_BURST_WRAP: begin
-                wrap_total_bytes = bytes_in_beat * (burst_len + 1);                    // n_byte * len
+                wrap_total_bytes = bytes_in_beat * (burst_len + 1);                    // Byte totali: byte per beat * numero di beat
                 wrap_low_addr    = (start_addr / wrap_total_bytes) * wrap_total_bytes; // allineo
-                beat_address     = start_addr + beat_index * bytes_in_beat;            // address corrente
-                // Se l'indirizzo corrente supera l'indirizzo massimo, l'indirizzo attuale Wrappa
+                beat_address     = start_addr + (beat_index * bytes_in_beat);          // address corrente
+                // Se l'indirizzo corrente supera l'indirizzo massimo, l'indirizzo attuale wrappa
                 if (beat_address >= wrap_low_addr + wrap_total_bytes)
                     beat_address = beat_address - wrap_total_bytes;
             end
@@ -207,6 +211,10 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
         return beat_address;
     endfunction
 
+    // Indirizzo del beat numero beat_index di QUESTA transazione
+    function bit [ADDR_W-1:0] beat_addr(int unsigned beat_index);
+        return calc_beat_addr(addr, len, size, burst, beat_index);
+    endfunction
 
     // Dice quali "corsie" (byte lane) del bus trasportano dati validi in un beat.
     // Il bus è largo STRB_W byte, ma un beat può usarne meno (size piccola) e
@@ -214,27 +222,32 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
     // Esempio: bus con beat da 8 byte, beat però è da 4 byte all'indirizzo 0x4 (non allineato a 8 byte ma a 4) -> corsie 4..7 -> 8'b1111_0000
     function bit [STRB_W-1:0] lane_mask(int unsigned beat_index);
         bit [ADDR_W-1:0] beat_address;
-        int unsigned     bytes_in_beat;
+        int unsigned     bytes_in_beat; // byte in un beat: 2^size
         int unsigned     first_lane;    // prima lane usata
         int unsigned     last_lane;     // ultima lane usata
         bit [STRB_W-1:0] mask;
 
-        // Calcolo indirizzo del beat corrente
-        beat_address  = calc_beat_addr(addr, len, size, burst, beat_index);
         bytes_in_beat = bytes_per_beat();
 
+        // Calcolo indirizzo del beat corrente
+        beat_address  = beat_addr(beat_index);
+
         // Prendo il resto: ovvero il valore di disalineamento del dato: il lane
-        // (0x1002/8) = 2
+        // 0x1002 % 8 = 2
         first_lane = beat_address % STRB_W;
 
         // l'ultima lane si calcola partendo dall'indirizzo allineato al beat
-        // (0x1002/4)*4 = 0x1000 % 8 = 0 +4-1 = 3
+        // (0x1002/4)*4 = 0x1000 -> 0x1000 % 8 = 0 -> 0 + 4 - 1 = 3
         last_lane  = ((beat_address / bytes_in_beat) * bytes_in_beat) % STRB_W + bytes_in_beat - 1;
 
+        // Metto a 1 le lane da first_lane a last_lane, le altre restano a 0
         mask = '0;
-        for (int lane = first_lane; lane <= last_lane && lane < STRB_W; lane++)
-            mask[lane] = 1'b1;
-
+        for (int lane = 0; lane <= last_lane && lane < STRB_W; lane++) begin
+            if (lane >= first_lane)
+                mask[lane] = 1'b1;
+            else
+                mask[lane] = 1'b0;
+        end
         return mask;
     endfunction
 
@@ -253,8 +266,7 @@ class AXI4_M0_Sequence_Item extends uvm_sequence_item;
     // Stringa leggibile per i messaggi di log
     function string convert2string();
         string s;
-        s = $sformatf("%s id=%0h addr=%0h len=%0d size=%0d burst=%s beats=%0d",
-                      dir.name(), id, addr, len, size, burst.name(), beats());
+        s = $sformatf("%s id=%0h addr=%0h len=%0d size=%0d burst=%s beats=%0d", dir.name(), id, addr, len, size, burst.name(), beats());
         if (dir == AXI_WRITE)
             s = {s, $sformatf(" bresp=%s", bresp.name())};
         else if (rresp.size() > 0)

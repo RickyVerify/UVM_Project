@@ -15,6 +15,9 @@ class AXI4_M0_TEST_01 extends Base_Test;
         super.new(name, parent);
     endfunction
 
+    //-----------------------------------------------------------------------
+    // BUILD PHASE
+    //-----------------------------------------------------------------------
     virtual function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         cfg.num_transactions = 20;
@@ -24,6 +27,9 @@ class AXI4_M0_TEST_01 extends Base_Test;
         $fdisplay(test_report, "--- Test case Report: AXI4_M0_TEST_01");
     endfunction : build_phase
 
+    //-----------------------------------------------------------------------
+    // RUN PHASE
+    //-----------------------------------------------------------------------
     task run_phase(uvm_phase phase);
         AXI4_M0_TEST_01_Sequence seq = AXI4_M0_TEST_01_Sequence::type_id::create("seq");
 

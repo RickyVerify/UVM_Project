@@ -18,6 +18,7 @@ class AXI4_M0_TEST_01_Sequence extends AXI4_M0_Tasks;
         seq.num_transactions = num_transactions;
         seq.addr_base        = addr_base;
         seq.addr_range       = addr_range;
+
         seq.start(m_sequencer, this);
         // Aggiungere qui ulteriori passi del test case
     endtask
