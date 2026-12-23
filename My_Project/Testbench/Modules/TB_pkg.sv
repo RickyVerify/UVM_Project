@@ -12,14 +12,21 @@ package TB_pkg;
 
     `include "Modules/Config.sv"
 
+    // File di report del test (lo apre il test, vedi Test.sv)
     UVM_FILE test_report;
 
+    //-----------------------------------------------------------------------
+    // AGENTI
+    //-----------------------------------------------------------------------
     // -- Agente AXI4_M0 --
     import AXI4_M0_pkg::*;
     // -- Agente AXI4_S0 --
     import AXI4_S0_pkg::*;
 
-    // -- Ambiente e Test --
+    //-----------------------------------------------------------------------
+    // AMBIENTE E TEST
+    //-----------------------------------------------------------------------
+    // L'ordine conta: ogni file può usare solo quello che è incluso prima
     `include "Modules/Virtual_Sequencer.sv"
     `include "Modules/Sequence.sv"
     `include "Modules/Scoreboard.sv"

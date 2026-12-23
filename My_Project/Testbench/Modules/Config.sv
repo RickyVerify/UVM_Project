@@ -12,16 +12,12 @@ class Config extends uvm_object;
         super.new(name);
     endfunction
 
-    // Enable/disable Scoreboard
-    bit enable_scoreboard = 1;
-
-    // Enable/disable coverage
-    bit enable_coverage = 1;
-
-    // Number of transaction
-    int unsigned num_transactions = 10;
-
-    // Tempo di attesa a fine test (ns) per completare le transazioni in volo
-    int unsigned drain_time_ns = 1000;
+    //-----------------------------------------------------------------------
+    // CONFIGURAZIONE GENERALE DEL TESTBENCH
+    //-----------------------------------------------------------------------
+    bit          enable_scoreboard = 1;    // 1 = crea lo scoreboard (controllo automatico dei dati)
+    bit          enable_coverage   = 1;    // 1 = abilita la coverage negli agenti
+    int unsigned num_transactions  = 10;   // Numero di transazioni della sequenza di test
+    int unsigned drain_time_ns     = 1000; // Attesa a fine test per far finire le transazioni in volo
 
 endclass : Config

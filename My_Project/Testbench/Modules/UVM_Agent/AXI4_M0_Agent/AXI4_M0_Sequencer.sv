@@ -5,6 +5,7 @@
 //Revision     : 1.0.0
 //**************************************************************************
 
+// Passa gli item dalle sequenze al driver
 class AXI4_M0_Sequencer extends uvm_sequencer #(AXI4_M0_Sequence_Item);
     `uvm_component_utils(AXI4_M0_Sequencer)
 
